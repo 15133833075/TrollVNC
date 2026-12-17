@@ -70,11 +70,11 @@ env:
 
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: macos-15
 
     strategy:
       matrix:
-        scheme: ["default", "rootless", "roothide", "bootstrap"]
+        scheme: ["bootstrap"]
 
     steps:
       - name: Checkout repository
@@ -179,9 +179,11 @@ jobs:
           if-no-files-found: warn
 
   release:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/release'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/release')
     needs: build
-    runs-on: macos-14
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
@@ -198,7 +200,7 @@ jobs:
         id: tag
         run: |
           # Read PACKAGE_VERSION from Makefile
-          PACKAGE_VERSION=$(grep 'PACKAGE_VERSION' Makefile | cut -d' ' -f4)
+          PACKAGE_VERSION=$(grep -m1 '^export PACKAGE_VERSION' Makefile | cut -d' ' -f4)
           TAG_NAME="v$PACKAGE_VERSION"
           echo "tag_name=$TAG_NAME" >> $GITHUB_OUTPUT
 
